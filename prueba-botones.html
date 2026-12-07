@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Prueba botones</title>
+<link rel="stylesheet" href="https://v8.js-dos.com/latest/js-dos.css">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://v8.js-dos.com/latest/js-dos.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #eee; font-family: sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; }
+  #jsdos { width: 100%; height: 60dvh; }
+  #estado { font-size: 12px; color: #8c8; padding: 4px 8px; min-height: 16px; }
+  #botones { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; }
+  .cruz { display: grid; grid-template-columns: 56px 56px 56px; grid-template-rows: 56px 56px; gap: 6px; }
+  .acciones { display: flex; flex-direction: column; gap: 6px; }
+  button.b { background: #333; color: #fff; border: 1px solid #666; border-radius: 12px; font-size: 18px;
+    min-width: 56px; min-height: 56px; touch-action: none; }
+  button.b.on { background: #2a6; }
+  .arriba { grid-column: 2; grid-row: 1; }
+  .izq { grid-column: 1; grid-row: 2; }
+  .abajo { grid-column: 2; grid-row: 2; }
+  .der { grid-column: 3; grid-row: 2; }
+</style>
+</head>
+<body>
+  <div id="jsdos"></div>
+  <div id="estado">Cargando…</div>
+  <div id="botones">
+    <div class="cruz">
+      <button class="b arriba" data-k="ArrowUp" data-g="265">▲</button>
+      <button class="b izq" data-k="ArrowLeft" data-g="263">◀</button>
+      <button class="b abajo" data-k="ArrowDown" data-g="264">▼</button>
+      <button class="b der" data-k="ArrowRight" data-g="262">▶</button>
+    </div>
+    <div class="acciones">
+      <button class="b" data-k="Space" data-g="32">Espacio</button>
+      <button class="b" data-k="Enter" data-g="257">Enter</button>
+      <button class="b" data-k="Escape" data-g="256">Esc</button>
+    </div>
+  </div>
+
+<script>
+  try { if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); } } catch (e) {}
+
+  const estado = document.getElementById("estado");
+  const params = new URLSearchParams(location.search);
+  const juego = params.get("juego") || "juego.jsdos";
+  let ci = null;
+
+  try {
+    Dos(document.getElementById("jsdos"), {
+      url: juego,
+      onEvent: (ev, arg) => {
+        if (ev === "ci-ready") { ci = arg; estado.textContent = "Listo (ci). Prueba los botones."; }
+      }
+    });
+    setTimeout(() => { if (!ci) estado.textContent = "Cargado sin ci: se usará el método de respaldo."; }, 6000);
+  } catch (err) { estado.textContent = "Error: " + err; }
+
+  function enviar(btn, abajo) {
+    const code = btn.dataset.k, g = parseInt(btn.dataset.g, 10);
+    let metodo = "";
+    try {
+      if (ci && ci.sendKeyEvent) { ci.sendKeyEvent(g, abajo); metodo = "ci"; }
+    } catch (e) { metodo = "ci-error"; }
+    if (!metodo) {
+      const ev = new KeyboardEvent(abajo ? "keydown" : "keyup", { code: code, key: code, bubbles: true });
+      (document.querySelector("#jsdos canvas") || document).dispatchEvent(ev);
+      document.dispatchEvent(new KeyboardEvent(abajo ? "keydown" : "keyup", { code: code, key: code, bubbles: true }));
+      metodo = "dom";
+    }
+    estado.textContent = (abajo ? "↓ " : "↑ ") + code + " [" + metodo + "]";
+  }
+
+  document.querySelectorAll("button.b").forEach(btn => {
+    const down = (e) => { e.preventDefault(); btn.classList.add("on"); enviar(btn, true); };
+    const up = (e) => { e.preventDefault(); btn.classList.remove("on"); enviar(btn, false); };
+    btn.addEventListener("pointerdown", down);
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointercancel", up);
+    btn.addEventListener("pointerleave", up);
+  });
+</script>
+</body>
+</html>
