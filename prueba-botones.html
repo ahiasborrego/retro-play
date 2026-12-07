@@ -49,14 +49,14 @@
   const juego = params.get("juego") || "juego.jsdos";
   let ci = null;
 
+  window.addEventListener("error", (e) => { estado.textContent = "Error JS: " + e.message; });
+  window.addEventListener("unhandledrejection", (e) => { estado.textContent = "Error promesa: " + e.reason; });
+
   try {
-    Dos(document.getElementById("jsdos"), {
-      url: juego,
-      onEvent: (ev, arg) => {
-        if (ev === "ci-ready") { ci = arg; estado.textContent = "Listo (ci). Prueba los botones."; }
-      }
-    });
-    setTimeout(() => { if (!ci) estado.textContent = "Cargado sin ci: se usará el método de respaldo."; }, 6000);
+    if (typeof Dos === "undefined") { throw new Error("js-dos no se ha cargado"); }
+    const dos = Dos(document.getElementById("jsdos"), { url: juego });
+    estado.textContent = "Arrancando " + juego + "… (js-dos expone: " + Object.keys(dos || {}).join(", ") + ")";
+    if (dos && dos.ciPromise) { dos.ciPromise.then(c => { ci = c; }).catch(() => {}); }
   } catch (err) { estado.textContent = "Error: " + err; }
 
   function enviar(btn, abajo) {
